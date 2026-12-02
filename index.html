@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>朱承遥 · 网络技术成果集</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1f2328; --muted: #656d76;
+    --border: #d0d7de; --accent: #0969da; --accent-hover: #0550ae;
+    --tag: #eaeef2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 48px 20px 80px; }
+  header h1 { font-size: 30px; margin: 0 0 8px; }
+  header p { color: var(--muted); margin: 0 0 6px; }
+  .note { margin: 24px 0 32px; padding: 14px 16px; background: #fff8c5;
+    border: 1px solid #d4a72c; border-radius: 8px; font-size: 13px; }
+  h2 { font-size: 19px; margin: 36px 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .item { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .item h3 { font-size: 15px; margin: 0; line-height: 1.4; word-break: break-all; }
+  .item p { margin: 0; color: var(--muted); font-size: 13px; flex: 1; }
+  .meta { font-size: 12px; color: var(--muted); }
+  .actions { display: flex; gap: 8px; }
+  button, .btn { font: inherit; font-size: 13px; cursor: pointer; padding: 5px 11px;
+    border-radius: 6px; border: 1px solid var(--border); background: #f6f8fa; color: var(--text);
+    text-decoration: none; }
+  button:hover, .btn:hover { background: #eef1f4; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-hover); }
+  button:disabled { opacity: .55; cursor: wait; }
+  .mask { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 10; }
+  .dialog { display: none; position: fixed; inset: 5vh 5vw; background: #fff; border-radius: 10px;
+    z-index: 11; flex-direction: column; overflow: hidden; }
+  .dialog.open, .mask.open { display: flex; }
+  .bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    border-bottom: 1px solid var(--border); }
+  .bar span { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  iframe { flex: 1; border: 0; width: 100%; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>朱承遥 · 网络技术成果集</h1>
+    <p>北京信息科技大学 计算机科学与技术 本科（2023.09 – 2027.09）</p>
+    <p>星融元数据技术有限公司 国际拓展部 · 产品专员实习生（2026.9 – 2026.12）</p>
+  </header>
+
+  <div class="note">
+    本页直接读取本仓库的 GitHub API 来加载文件，不依赖 raw.githubusercontent.com。
+    如果在 GitHub 仓库里点开 PDF 出现 “Unable to render code block”，请回到本页查看或下载。
+    批量下载可运行仓库里的 <code>download_pdfs.py</code>。
+  </div>
+
+  <div id="app"></div>
+
+  <footer>
+    联系邮箱：zcy20050228@163.com ·
+    <a href="https://github.com/zhupetercy/network-tech">查看源码仓库</a>
+  </footer>
+</div>
+
+<div class="mask" id="mask"></div>
+<div class="dialog" id="dialog">
+  <div class="bar">
+    <span id="dlgTitle"></span>
+    <button id="dlgDownload">下载</button>
+    <button id="dlgClose">关闭</button>
+  </div>
+  <iframe id="frame" title="PDF 预览"></iframe>
+</div>
+
+<script>
+const REPO = 'zhupetercy/network-tech';
+const BRANCH = 'main';
+const GROUPS = [
+  { title: '技术白皮书', items: [
+    { path: 'whitepaper/AI控制器与EasyRoCE联合架构白皮书_中文版.pdf',
+      name: 'AI控制器与EasyRoCE联合架构白皮书（中文版）',
+      desc: '面向超大规模 AI 训练的端网协同智算网络：星融元 AI 控制器与 EasyRoCE 联合架构解析。' },
+    { path: 'whitepaper/AI-Controller-EasyRoCE-Whitepaper_EN.pdf',
+      name: 'AI Controller & EasyRoCE Whitepaper (EN)',
+      desc: 'English edition of the joint architecture whitepaper.' }
+  ]},
+  { title: 'SRv6', items: [
+    { path: 'srv6/SRv6实践与应用_IS-IS_L3VPN_TE选路.pdf',
+      name: 'SRv6 实践与应用',
+      desc: 'CX308P-48Y-M 真机上以 IS-IS 打底、MP-BGP 跑通多租户 L3VPN，结合抓包分析 SRH 与 TE 选路。' }
+  ]},
+  { title: 'EasyRoCE', items: [
+    { path: 'easyroce/EasyRoCE与AI控制器的协作-汇总报告.pdf',
+      name: 'EasyRoCE 与 AI 控制器协作汇总报告',
+      desc: '梳理 EasyRoCE 无损网络方案与 AI 控制器的协作流程。' }
+  ]},
+  { title: '产品与学习文档', items: [
+    { path: 'product-notes/CX-N无缝迁移_vs_CX-M无线无缝漫游.pdf',
+      name: 'CX-N 无缝迁移 vs CX-M 无线无缝漫游',
+      desc: '从场景、机制、关键技术三方面对比两类无缝切换方案。' },
+    { path: 'product-notes/产品手册总结.pdf', name: '产品手册总结', desc: '公司全系列产品手册学习总结。' },
+    { path: 'product-notes/公司简介总结.pdf', name: '公司简介总结', desc: '公司与产品线概述。' },
+    { path: 'product-notes/Open-Networking总结.pdf', name: 'Open Networking 总结', desc: '开放网络架构学习总结。' },
+    { path: 'product-notes/NPB原理.pdf', name: 'NPB 原理', desc: '网络分包器原理学习总结。' }
+  ]}
+];
+
+const cache = new Map();
+const app = document.getElementById('app');
+const mask = document.getElementById('mask');
+const dialog = document.getElementById('dialog');
+const frame = document.getElementById('frame');
+let currentItem = null;
+
+function human(n) {
+  return n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.round(n / 1024) + ' KB';
+}
+
+function base64ToBytes(b64) {
+  const bin = atob(b64.replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function getJson(url) {
+  const res = await fetch(url, { headers: { 'Accept': 'application/vnd.github+json' } });
+  if (!res.ok) throw new Error('API ' + res.status);
+  return res.json();
+}
+
+async function getBytes(item) {
+  if (cache.has(item.path)) return cache.get(item.path);
+  const info = await getJson('https://api.github.com/repos/' + REPO + '/contents/' +
+    encodeURIComponent(item.path) + '?ref=' + encodeURIComponent(BRANCH));
+  let content = info.content;
+  if (!content && info.git_url) {
+    const blob = await getJson(info.git_url);
+    content = blob.content;
+  }
+  if (!content) throw new Error('接口未返回文件内容');
+  const bytes = base64ToBytes(content);
+  if (bytes.length < 4 || bytes[0] !== 0x25 || bytes[1] !== 0x50 ||
+      bytes[2] !== 0x44 || bytes[3] !== 0x46) throw new Error('文件内容不是 PDF');
+  cache.set(item.path, bytes);
+  return bytes;
+}
+
+function save(bytes, name) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name.split('/').pop();
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function render() {
+  app.innerHTML = '';
+  GROUPS.forEach(group => {
+    const h = document.createElement('h2');
+    h.textContent = group.title;
+    app.appendChild(h);
+    const grid = document.createElement('div');
+    grid.className = 'grid';
+    group.items.forEach(item => {
+      const card = document.createElement('div');
+      card.className = 'item';
+      const title = document.createElement('h3');
+      title.textContent = item.name;
+      const desc = document.createElement('p');
+      desc.textContent = item.desc;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.textContent = item.path.split('/').pop();
+      const actions = document.createElement('div');
+      actions.className = 'actions';
+      const view = document.createElement('button');
+      view.className = 'primary';
+      view.textContent = '在线查看';
+      view.onclick = () => openPdf(item);
+      const down = document.createElement('button');
+      down.textContent = '下载';
+      down.onclick = async () => {
+        down.disabled = true;
+        down.textContent = '下载中…';
+        try { save(await getBytes(item), item.path); down.textContent = '已下载'; }
+        catch (e) { down.textContent = '失败'; alert('下载失败：' + e.message); }
+        finally { down.disabled = false; setTimeout(() => down.textContent = '下载', 2500); }
+      };
+      actions.append(view, down);
+      card.append(title, desc, meta, actions);
+      grid.appendChild(card);
+    });
+    app.appendChild(grid);
+  });
+}
+
+async function openPdf(item) {
+  currentItem = item;
+  document.getElementById('dlgTitle').textContent = item.name;
+  frame.src = 'about:blank';
+  mask.classList.add('open');
+  dialog.classList.add('open');
+  try {
+    const bytes = await getBytes(item);
+    frame.src = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  } catch (e) {
+    alert('加载失败：' + e.message);
+    closePdf();
+  }
+}
+
+function closePdf() {
+  mask.classList.remove('open');
+  dialog.classList.remove('open');
+  frame.src = 'about:blank';
+  currentItem = null;
+}
+
+mask.onclick = closePdf;
+document.getElementById('dlgClose').onclick = closePdf;
+document.getElementById('dlgDownload').onclick = async () => {
+  if (!currentItem) return;
+  try { save(await getBytes(currentItem), currentItem.path); }
+  catch (e) { alert('下载失败：' + e.message); }
+};
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePdf(); });
+
+render();
+</script>
+</body>
+</html>
